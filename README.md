@@ -1,37 +1,40 @@
+Set-Content -Path "README.md" -Value @"
 # Lawyer Backend System
 
-Backend system built with Spring Boot for managing legal office operations, including clients, cases, appointments, tasks, court sessions, documents and billing.
+Backend system built with Spring Boot for managing legal office operations, including clients, cases, appointments, tasks, court sessions, documents, and billing.
+
+---
 
 ## Overview
 
-This project provides a REST API for a law firm or legal department to manage:
+This project provides a robust REST API for a law firm or legal department to manage:
 
-- Clients
-- Legal cases
-- Appointments and court sessions
-- Tasks and case notes
-- Financial flows such as invoices and payments
-- Documents and signed files using cloud object storage
-- Authentication and authorization
-- Event processing via RabbitMQ
-- Session management with Redis
+- **Clients & Opposing Parties**
+- **Legal Cases & Case Notes** (with audit history)
+- **Appointments & Court Sessions**
+- **Tasks & Workflow Management**
+- **Financial Flows** (Invoices and Payments)
+- **Documents & Signed Files** using AWS S3-compatible cloud object storage (Presigned URLs)
+- **Authentication & Authorization** using HttpOnly Cookies & JWT
+- **Event Processing** via RabbitMQ
+- **Session & Caching Management** with Redis
+
+---
 
 ## Tech Stack
 
-- Java 17
-- Spring Boot 4.1.0
-- Spring Data JPA
-- PostgreSQL
-- Redis
-- RabbitMQ
-- MinIO / AWS S3-compatible storage
-- JWT
-- Maven
-- Docker / Docker Compose
+- **Java**: 17+ (or Java 21)
+- **Framework**: Spring Boot
+- **Persistence**: Spring Data JPA, PostgreSQL
+- **Caching & Broker**: Redis, RabbitMQ
+- **Object Storage**: MinIO / AWS S3 (AWS SDK v2 Presigner)
+- **Security**: Spring Security, JWT (HttpOnly Cookies)
+- **Build & DevOps**: Maven, Docker & Docker Compose
+
+---
 
 ## Project Structure
 
-```text
 Lawyer_BackEnd_System/
 ├── src/
 │   ├── main/
@@ -52,26 +55,27 @@ Lawyer_BackEnd_System/
 ├── mvnw
 ├── .gitignore
 └── README.md
-```
+
+---
 
 ## Prerequisites
 
 Before running the project, make sure you have installed:
 
-- Java 17+
+- Java 17+ (or Java 21)
 - Maven 3.9+
-- Docker and Docker Compose
+- Docker & Docker Compose
 - Git
+
+---
 
 ## Configuration
 
-The main configuration is in:
-
-- `src/main/resources/application.properties`
+The main configuration is located in:
+src/main/resources/application.properties
 
 Default values used by the project:
 
-```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/lawyer
 spring.datasource.username=lawyer
 spring.datasource.password=lawyerpass
@@ -80,92 +84,104 @@ aws.s3.endpoint=http://localhost:9000
 aws.s3.access-key=minioadmin
 aws.s3.secret-key=minioadmin
 aws.s3.region=us-east-1
-```
+aws.s3.bucket-name=lawyer-documents-bucket
 
-You can override them with environment variables when running locally or through Docker.
+---
+
+## 🔐 Authentication Flow (HttpOnly Cookie-based JWT)
+
+This project uses secure **HttpOnly Cookies** for JWT storage to prevent Cross-Site Scripting (XSS) attacks.
+
+1. **Login & Register**:
+    * Send user credentials to POST /api/auth/login or POST /api/auth/register.
+    * On successful verification, the server automatically sets an HTTP response header:
+      Set-Cookie: jwt_token=<token>; HttpOnly; Path=/; SameSite=Lax
+2. **Subsequent API Requests**:
+    * The browser or HTTP client automatically attaches the cookie to requests.
+    * **Frontend Configuration**: Ensure credentials transfer is enabled (e.g., withCredentials: true in Axios or credentials: 'include' in Fetch).
+3. **Logout**:
+    * Send a request to POST /api/auth/logout.
+    * The server clears the cookie by setting Max-Age=0 and invalidates the security context.
+
+---
+
+## 📡 Document Management (S3 Presigned URL Flow)
+
+To offload server bandwidth, file uploads are processed directly from the client to AWS S3 / MinIO:
+
+[ Frontend ] --(1) POST /api/documents/presigned-url--> [ Backend ]
+[ Frontend ] <--(2) Return uploadUrl & fileUrl---------- [ Backend ]
+[ Frontend ] --(3) Direct PUT Upload------------------> [ MinIO / AWS S3 ]
+[ Frontend ] --(4) POST /api/documents (Metadata)-----> [ Backend DB ]
+
+---
 
 ## Run with Docker
 
-From the project root:
+From the project root directory:
 
-```bash
 docker compose up --build -d
-```
 
 This starts:
+- **Spring Boot application**: http://localhost:8080
+- **PostgreSQL**: localhost:5432
+- **Redis**: localhost:6379
+- **RabbitMQ**: localhost:5672 (Management UI: http://localhost:15672)
+- **MinIO**: http://localhost:9000 (Console UI: http://localhost:9001)
 
-- Spring Boot application on `http://localhost:8080`
-- PostgreSQL on `localhost:5432`
-- Redis on `localhost:6379`
-- RabbitMQ on `localhost:5672`
-- RabbitMQ Management UI on `http://localhost:15672`
-- MinIO on `http://localhost:9000`
-- MinIO Console on `http://localhost:9001`
-
-To stop the containers:
-
-```bash
+To stop all services:
 docker compose down
-```
 
-To view logs:
-
-```bash
+To monitor logs:
 docker compose logs -f app
-```
+
+---
 
 ## Run Locally (without Docker)
 
 1. Start PostgreSQL, Redis, RabbitMQ, and MinIO manually.
-2. Update the configuration values in `application.properties` or set environment variables.
-3. Run:
+2. Update configuration values in application.properties or provide environment variables.
+3. Build and run:
 
-```bash
 ./mvnw clean install
 ./mvnw spring-boot:run
-```
 
-Or build the JAR:
+Or build the packaged JAR:
 
-```bash
 ./mvnw clean package
 java -jar target/Lawyer_BackEnd_System-0.0.1-SNAPSHOT.jar
-```
+
+---
 
 ## Default Credentials
 
-The application includes a default admin user for development/testing:
+The application includes a pre-configured admin account for local development and testing:
+- **Username**: admin
+- **Password**: admin123
 
-- Username: `admin`
-- Password: `admin123`
-
-## API Notes
-
-The project exposes REST endpoints under the application context and uses security + JWT patterns. The backend is designed to support a front-end client or mobile app consuming the services.
+---
 
 ## Environment Variables
 
-You can override key settings using environment variables:
+You can override runtime configuration using system environment variables:
 
-```bash
 export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/lawyer
 export SPRING_DATASOURCE_USERNAME=lawyer
 export SPRING_DATASOURCE_PASSWORD=lawyerpass
-export JWT_SECRET=your-secret-key
+export JWT_SECRET=your-secure-256-bit-secret-key
 export AWS_S3_ENDPOINT=http://localhost:9000
 export AWS_S3_ACCESS_KEY=minioadmin
 export AWS_S3_SECRET_KEY=minioadmin
 export AWS_S3_BUCKET_NAME=lawyer-documents-bucket
-```
+export AWS_S3_REGION=us-east-1
+
+---
 
 ## License
 
-This project is for internal or educational use unless a separate license is provided by the repository owner.
-
-## Author
-
-Developed for a legal system / law firm management platform.
+This project is for internal or educational use unless an explicit separate license is granted by the repository owner.
 
 ## Contributing
 
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+Pull requests are welcome. For major architectural changes or new modules, please open an issue first to discuss your proposal.
+"@ -Encoding UTF8
