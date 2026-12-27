@@ -14,11 +14,11 @@ public enum UserRole {
 
     @JsonCreator
     public static UserRole fromString(String value) {
-        if(value == null || value.isBlank()){
+        if (value == null || value.isBlank()) {
             return null;
         }
-        for(UserRole role: UserRole.values()){
-            if(role.name().equalsIgnoreCase(value)){
+        for (UserRole role : UserRole.values()) {
+            if (role.name().equalsIgnoreCase(value.trim())) {
                 return role;
             }
         }
