@@ -5,6 +5,7 @@ import com.web.lawyer_backend_system.dto.presigned.PresignedUrlResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
@@ -27,9 +28,8 @@ public class S3StorageService {
     private String endpoint;
 
     public PresignedUrlResponseDto generatePresignedUrl(PresignedUrlRequestDto request) {
-        String sanitizedFileName = request.getFileName() == null ? "file" :
-                request.getFileName().replace("\\", "_").replace("/", "_").replace("..", "_").trim();
-        String uniqueFileName = UUID.randomUUID() + "_" + sanitizedFileName;
+        String safeFileName = sanitizeFileName(request.getFileName());
+        String uniqueFileName = UUID.randomUUID() + "_" + safeFileName;
 
         PutObjectRequest objectRequest = PutObjectRequest.builder()
                 .bucket(bucketName)
@@ -37,25 +37,39 @@ public class S3StorageService {
                 .contentType(request.getContentType())
                 .build();
 
-
         PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
                 .signatureDuration(Duration.ofMinutes(15))
                 .putObjectRequest(objectRequest)
                 .build();
 
         String uploadUrl = s3Presigner.presignPutObject(presignRequest).url().toString();
-        String permanentFileUrl;
-        if (endpoint != null && !endpoint.isBlank()) {
-            String normalizedEndpoint = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
-            permanentFileUrl = String.format("%s/%s/%s", normalizedEndpoint, bucketName, uniqueFileName);
-        } else {
-            permanentFileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, uniqueFileName);
-        }
+        String permanentFileUrl = buildFileUrl(uniqueFileName);
 
         return PresignedUrlResponseDto.builder()
                 .uploadUrl(uploadUrl)
                 .fileKey(uniqueFileName)
                 .fileUrl(permanentFileUrl)
                 .build();
+    }
+
+    private String sanitizeFileName(String fileName) {
+        if (!StringUtils.hasText(fileName)) {
+            return "file";
+        }
+        String normalized = fileName.replace("\\", "/");
+        int lastSlash = normalized.lastIndexOf('/');
+        String baseName = lastSlash >= 0 ? normalized.substring(lastSlash + 1) : normalized;
+        String cleaned = baseName.replace("..", "_").replaceAll("[^A-Za-z0-9._-]", "_");
+        return cleaned.isBlank() ? "file" : cleaned;
+    }
+
+    private String buildFileUrl(String key) {
+        if (StringUtils.hasText(endpoint)) {
+            String normalizedEndpoint = endpoint.endsWith("/")
+                    ? endpoint.substring(0, endpoint.length() - 1)
+                    : endpoint;
+            return String.format("%s/%s/%s", normalizedEndpoint, bucketName, key);
+        }
+        return String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, key);
     }
 }

@@ -1,13 +1,12 @@
 package com.web.lawyer_backend_system.entity;
 
-
 import com.web.lawyer_backend_system.enums.InvoiceStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.NoArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SQLDelete;
@@ -38,19 +37,19 @@ public class Invoice {
     @Column(name = "invoice_number", nullable = false)
     private String invoiceNumber;
 
-    @Column(name = "amount",nullable = false)
+    @Column(name = "amount", nullable = false)
     @DecimalMin(value = "0.0", inclusive = false, message = "Amount must be greater than zero")
     private BigDecimal amount;
 
     @Column(name = "paid_amount")
     @DecimalMin(value = "0.0")
     @Builder.Default
-    private BigDecimal paidAmount =  BigDecimal.ZERO;
+    private BigDecimal paidAmount = BigDecimal.ZERO;
 
     @Column(name = "remaining_amount")
     @DecimalMin(value = "0.0")
     @Builder.Default
-    private BigDecimal remainingAmount =  BigDecimal.ZERO;
+    private BigDecimal remainingAmount = BigDecimal.ZERO;
 
     @Column(name = "currency")
     @Builder.Default
@@ -71,7 +70,7 @@ public class Invoice {
     @Builder.Default
     private LocalDate paidDate = null;
 
-    @Column(name = "notes" ,columnDefinition = "TEXT")
+    @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
     @Column(name = "is_delete")
@@ -80,8 +79,7 @@ public class Invoice {
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "invoice")
     @Builder.Default
-
-    private List <Payment> payments = new ArrayList<>();
+    private List<Payment> payments = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "client_id")
@@ -92,7 +90,7 @@ public class Invoice {
     private Case_ caseId;
 
     @CreationTimestamp
-    @Column(name = "created_at" ,updatable = false)
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
@@ -102,15 +100,17 @@ public class Invoice {
     @PrePersist
     @PreUpdate
     public void prePersist() {
-        if(this.invoiceId == null) {
+        if (this.invoiceId == null) {
             this.invoiceId = UUID.randomUUID().toString();
         }
-        if(invoiceNumber == null) {
-            this.invoiceNumber = "INV-"+System.currentTimeMillis();
+        if (this.invoiceNumber == null) {
+            this.invoiceNumber = "INV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         }
-        if (this.amount != null && this.paidAmount != null) {
+        if (this.paidAmount == null) {
+            this.paidAmount = BigDecimal.ZERO;
+        }
+        if (this.amount != null) {
             this.remainingAmount = this.amount.subtract(this.paidAmount);
         }
     }
-
 }

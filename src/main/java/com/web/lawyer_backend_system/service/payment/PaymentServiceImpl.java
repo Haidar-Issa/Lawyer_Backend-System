@@ -62,18 +62,20 @@ public class PaymentServiceImpl implements PaymentService {
         BigDecimal oldAmount = existingPayment.getAmount() != null ? existingPayment.getAmount() : BigDecimal.ZERO;
         BigDecimal newAmount = dto.getAmount() != null ? dto.getAmount() : oldAmount;
 
-        paymentMapper.updateEntityFromDto(dto, existingPayment);
-
         boolean invoiceChanged = StringUtils.hasText(dto.getInvoice())
+                && oldInvoice != null
                 && !dto.getInvoice().equals(oldInvoice.getInvoiceId());
+
+        paymentMapper.updateEntityFromDto(dto, existingPayment);
 
         if (invoiceChanged) {
             Invoice newInvoice = invoiceRepository.findById(dto.getInvoice())
                     .orElseThrow(() -> new ResourceNotFoundException("Invoice not found with ID: " + dto.getInvoice()));
+
             updateInvoiceBalanceOnPaymentDeletion(oldInvoice, oldAmount);
-            updateInvoiceBalanceForNewPayment(newInvoice, newAmount);
             existingPayment.setInvoice(newInvoice);
-        } else if (newAmount.compareTo(oldAmount) != 0) {
+            updateInvoiceBalanceForNewPayment(newInvoice, newAmount);
+        } else if (oldInvoice != null && newAmount.compareTo(oldAmount) != 0) {
             BigDecimal currentPaid = oldInvoice.getPaidAmount() != null ? oldInvoice.getPaidAmount() : BigDecimal.ZERO;
             BigDecimal adjustedPaidAmount = currentPaid.subtract(oldAmount).add(newAmount);
             if (adjustedPaidAmount.compareTo(BigDecimal.ZERO) < 0) {
@@ -92,7 +94,9 @@ public class PaymentServiceImpl implements PaymentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found with ID: " + paymentId));
 
         Invoice invoice = existingPayment.getInvoice();
-        updateInvoiceBalanceOnPaymentDeletion(invoice, existingPayment.getAmount());
+        if (invoice != null) {
+            updateInvoiceBalanceOnPaymentDeletion(invoice, existingPayment.getAmount());
+        }
 
         paymentRepository.delete(existingPayment);
     }
@@ -107,18 +111,15 @@ public class PaymentServiceImpl implements PaymentService {
     private void updateInvoiceBalanceForNewPayment(Invoice invoice, BigDecimal paymentAmount) {
         BigDecimal currentPaidAmount = invoice.getPaidAmount() != null ? invoice.getPaidAmount() : BigDecimal.ZERO;
         BigDecimal newPaidAmount = currentPaidAmount.add(paymentAmount);
-
         recalculateInvoiceBalance(invoice, newPaidAmount);
     }
 
     private void updateInvoiceBalanceOnPaymentDeletion(Invoice invoice, BigDecimal paymentAmount) {
         BigDecimal currentPaidAmount = invoice.getPaidAmount() != null ? invoice.getPaidAmount() : BigDecimal.ZERO;
         BigDecimal newPaidAmount = currentPaidAmount.subtract(paymentAmount);
-
         if (newPaidAmount.compareTo(BigDecimal.ZERO) < 0) {
             newPaidAmount = BigDecimal.ZERO;
         }
-
         recalculateInvoiceBalance(invoice, newPaidAmount);
     }
 

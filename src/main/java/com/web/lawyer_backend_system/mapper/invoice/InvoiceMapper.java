@@ -26,12 +26,15 @@ public abstract class InvoiceMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "invoiceId", ignore = true)
-    @Mapping(target = "remainingAmount",ignore = true)
-    @Mapping(target = "isDelete" ,ignore = true)
+    @Mapping(target = "invoiceNumber", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "payments", ignore = true)
+    @Mapping(target = "remainingAmount", ignore = true)
+    @Mapping(target = "isDelete", ignore = true)
     public abstract Invoice toInvoice(InvoiceRequestDto invoiceRequestDto);
 
     @Mapping(source = "client.clientId", target = "clientId")
-    @Mapping(source = "client.fullName" , target = "clientName")
+    @Mapping(source = "client.fullName", target = "clientName")
     @Mapping(source = "client.email", target = "clientEmail")
     public abstract InvoiceResponseDto toInvoiceResponseDto(Invoice invoice);
 
@@ -40,8 +43,11 @@ public abstract class InvoiceMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "invoiceId", ignore = true)
-    @Mapping(target = "remainingAmount",ignore = true)
-    @Mapping(target = "isDelete" ,ignore = true)
+    @Mapping(target = "invoiceNumber", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "payments", ignore = true)
+    @Mapping(target = "remainingAmount", ignore = true)
+    @Mapping(target = "isDelete", ignore = true)
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     public abstract void updateFromDto(InvoiceRequestDto invoiceRequestDto, @MappingTarget Invoice invoice);
 
