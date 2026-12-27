@@ -23,8 +23,13 @@ public class S3StorageService {
     @Value("${aws.s3.region:us-east-1}")
     private String region;
 
+    @Value("${aws.s3.endpoint:}")
+    private String endpoint;
+
     public PresignedUrlResponseDto generatePresignedUrl(PresignedUrlRequestDto request) {
-        String uniqueFileName = UUID.randomUUID() + "_" + request.getFileName();
+        String sanitizedFileName = request.getFileName() == null ? "file" :
+                request.getFileName().replace("\\", "_").replace("/", "_").replace("..", "_").trim();
+        String uniqueFileName = UUID.randomUUID() + "_" + sanitizedFileName;
 
         PutObjectRequest objectRequest = PutObjectRequest.builder()
                 .bucket(bucketName)
@@ -39,7 +44,13 @@ public class S3StorageService {
                 .build();
 
         String uploadUrl = s3Presigner.presignPutObject(presignRequest).url().toString();
-        String permanentFileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, uniqueFileName);
+        String permanentFileUrl;
+        if (endpoint != null && !endpoint.isBlank()) {
+            String normalizedEndpoint = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
+            permanentFileUrl = String.format("%s/%s/%s", normalizedEndpoint, bucketName, uniqueFileName);
+        } else {
+            permanentFileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, uniqueFileName);
+        }
 
         return PresignedUrlResponseDto.builder()
                 .uploadUrl(uploadUrl)

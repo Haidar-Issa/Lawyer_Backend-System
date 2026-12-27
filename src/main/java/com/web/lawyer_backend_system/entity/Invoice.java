@@ -4,7 +4,6 @@ package com.web.lawyer_backend_system.entity;
 import com.web.lawyer_backend_system.enums.InvoiceStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.NoArgsConstructor;
@@ -29,7 +28,7 @@ import java.util.UUID;
 @Builder
 @Getter
 @Setter
-@SQLDelete(sql = "UPDATE invoices SET is_delete = true WHERE id = ?")
+@SQLDelete(sql = "UPDATE invoices SET is_delete = true WHERE invoice_id = ?")
 @SQLRestriction("is_delete = false")
 public class Invoice {
     @Id
@@ -37,7 +36,6 @@ public class Invoice {
     private String invoiceId;
 
     @Column(name = "invoice_number", nullable = false)
-    @NotBlank(message = "Invoice number is Required")
     private String invoiceNumber;
 
     @Column(name = "amount",nullable = false)
@@ -61,7 +59,7 @@ public class Invoice {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     @Builder.Default
-    private InvoiceStatus status = InvoiceStatus.PARTIALLY_PAID;
+    private InvoiceStatus status = InvoiceStatus.UNPAID;
 
     @Column(name = "issue_date")
     private LocalDate issueDate;

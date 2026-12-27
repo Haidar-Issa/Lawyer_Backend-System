@@ -22,5 +22,18 @@ public interface UserMapper {
     User toUserEntity(UserRequestDto userRequestDto);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-    void updateUserFromDto(UserRequestDto userRequestDto,@MappingTarget User user);
+    @Mapping(target = "userId", ignore = true)
+    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "role", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "clients", ignore = true)
+    @Mapping(target = "ACases", ignore = true)
+    @Mapping(target = "casesForAssignedLawyer", ignore = true)
+    @Mapping(target = "caseNotes", ignore = true)
+    @Mapping(target = "documents", ignore = true)
+    @Mapping(target = "tasks", ignore = true)
+    @Mapping(target = "appointments", ignore = true)
+    void updateUserFromDto(UserRequestDto userRequestDto, @MappingTarget User user);
 }

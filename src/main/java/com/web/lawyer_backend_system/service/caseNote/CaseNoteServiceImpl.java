@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -69,13 +70,14 @@ public class CaseNoteServiceImpl implements CaseNoteService {
 
         String previousText = existingNote.getText();
 
-        if (!previousText.equals(dto.getText())) {
+        if (!Objects.equals(previousText, dto.getText())) {
 //            User currentUser = getCurrentAuthenticatedUser();
             User changeUser = userRepository.findByUserId(dto.getUserId()).orElseThrow(()
                     -> new ResourceNotFoundException("User not found with ID: " + dto.getUserId()));
             CaseNoteHistory historyRecord = new CaseNoteHistory();
             historyRecord.setCaseNote(existingNote);
             historyRecord.setOldText(previousText);
+            historyRecord.setNewText(updatedText);
             historyRecord.setChangedBy(changeUser);
             historyRecord.setChangedAt(LocalDateTime.now());
 
@@ -96,14 +98,10 @@ public class CaseNoteServiceImpl implements CaseNoteService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<CaseNoteResponseDto> filterNotes(CaseNoteFilterDto filterDto, Pageable pageable) {
         Specification<CaseNote> spec = CaseNoteSpecifications.build(filterDto);
         Page<CaseNote> caseNotesPage = caseNoteRepository.findAll(spec, pageable);
-
-        if(caseNotesPage.getTotalElements() == 0) {
-            throw new ResourceNotFoundException("No case notes found");
-        }
-
         return caseNotesPage.map(caseNoteMapper::toResponseDto);
     }
 

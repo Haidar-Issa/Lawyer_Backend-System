@@ -5,23 +5,22 @@ import com.web.lawyer_backend_system.dto.auth.AuthResponseDto;
 import com.web.lawyer_backend_system.dto.user.UserRequestDto;
 import com.web.lawyer_backend_system.entity.User;
 import com.web.lawyer_backend_system.enums.UserRole;
+import com.web.lawyer_backend_system.exception.BadRequestException;
 import com.web.lawyer_backend_system.mapper.user.UserMapper;
 import com.web.lawyer_backend_system.repository.UserRepository;
 import com.web.lawyer_backend_system.security.SecurityUser;
 import com.web.lawyer_backend_system.security.jwt.JwtService;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -34,9 +33,9 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
 
     @Override
-    public AuthResponseDto register(UserRequestDto request) {
+    public AuthResponseDto register(UserRequestDto request, HttpServletResponse response) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email already exists");
+            throw new BadRequestException("Email already exists");
         }
 
         User user = userMapper.toUserEntity(request);
@@ -45,10 +44,11 @@ public class AuthServiceImpl implements AuthService {
         user.setActive(true);
 
         User savedUser = userRepository.saveAndFlush(user);
-        String token = jwtService.generateToken(new SecurityUser(savedUser));
+        ResponseCookie jwtCookie = jwtService.generateJwtCookie(new SecurityUser(savedUser));
+        response.addHeader(HttpHeaders.SET_COOKIE, jwtCookie.toString());
 
         return AuthResponseDto.builder()
-                .token(token)
+                .token(jwtCookie.getValue())
                 .userId(savedUser.getUserId())
                 .fullName(savedUser.getFullName())
                 .email(savedUser.getEmail())
@@ -61,7 +61,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponseDto login(AuthRequestDto request, HttpServletResponse response) {
         String usernameOrEmail = request.getUsernameOrEmail();
         if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
-            throw new IllegalArgumentException("Username or email is required");
+            throw new BadRequestException("Username or email is required");
         }
 
         Authentication authentication = authenticationManager.authenticate(
@@ -70,16 +70,15 @@ public class AuthServiceImpl implements AuthService {
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-        assert userDetails != null;
+        if (userDetails == null) {
+            throw new UsernameNotFoundException("Authenticated principal is missing");
+        }
+
         User user = userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + userDetails.getUsername()));
 
-
         ResponseCookie jwtCookie = jwtService.generateJwtCookie(userDetails);
-
-
         response.addHeader(HttpHeaders.SET_COOKIE, jwtCookie.toString());
-
 
         return AuthResponseDto.builder()
                 .token(jwtCookie.getValue())
@@ -89,13 +88,5 @@ public class AuthServiceImpl implements AuthService {
                 .role(user.getRole().name())
                 .message("Login successful")
                 .build();
-    }
-
-    @Override
-    public void logout(HttpServletRequest request, HttpServletResponse response) {
-        SecurityContextHolder.clearContext();
-        if (jwtService.getJwtFromCookie(request) != null) {
-            response.addHeader(HttpHeaders.SET_COOKIE, jwtService.getCleanJwtCookie().toString());
-        }
     }
 }

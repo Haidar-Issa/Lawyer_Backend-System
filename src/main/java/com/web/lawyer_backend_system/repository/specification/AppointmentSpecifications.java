@@ -15,13 +15,13 @@ public class AppointmentSpecifications {
     }
 
     public static Specification<Appointment> build(AppointmentFilterDto appointmentFilterDto) {
-        if (appointmentFilterDto.getClientId() == null) {
+        if (appointmentFilterDto == null) {
             return Specification.where(fetchRelations());
         }
         return Specification.where(fetchRelations())
-                .and(hasCase(appointmentFilterDto.getClientId()))
-                .and(hasTitle(appointmentFilterDto.getClientId()))
-                .and(hasAppointmentDate(appointmentFilterDto.getStartDateFrom(),appointmentFilterDto.getStartDateTo()))
+                .and(hasCase(appointmentFilterDto.getCaseId()))
+                .and(hasTitle(appointmentFilterDto.getSearchTitle()))
+                .and(hasAppointmentDate(appointmentFilterDto.getStartDateFrom(), appointmentFilterDto.getStartDateTo()))
                 .and(hasLawyer(appointmentFilterDto.getLawyerId()))
                 .and(hasStatus(appointmentFilterDto.getStatus()))
                 .and(hasType(appointmentFilterDto.getType()))
@@ -46,7 +46,7 @@ public class AppointmentSpecifications {
             if (!StringUtils.hasText(searchText)) {
                 return null;
             }
-            return criteriaBuilder.equal(root.get("title"), "%" + searchText + "%");
+            return criteriaBuilder.like(criteriaBuilder.lower(root.get("title")), "%" + searchText.trim().toLowerCase() + "%");
         };
 
     }
@@ -92,7 +92,7 @@ public class AppointmentSpecifications {
             if (!StringUtils.hasText(lawyerId)) {
                 return null;
             }
-            return criteriaBuilder.equal(root.get("lawyerId").get("lawyerId"), lawyerId);
+            return criteriaBuilder.equal(root.get("lawyerId").get("userId"), lawyerId);
         };
     }
 

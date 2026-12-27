@@ -13,6 +13,6 @@ public interface ClientMapper {
     @Mapping(source = "lawyer", target = "userId")
     ClientResponseDto toClientResponseDto(Client client);
 
-    @Mapping(source = "userId", target = "lawyer.userId")
+    @Mapping(target = "lawyer", ignore = true)
     Client toClientEntity(ClientRequestDto clientRequestDto);
 }

@@ -4,11 +4,16 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 
 public enum UserRole {
     ADMIN,
+    SENIOR_LAWYER,
+    LAWYER,
+    LEGAL_ASSISTANT,
+    ACCOUNTANT,
+    CLIENT,
     USER,
     TRAINER;
 
     @JsonCreator
-    public UserRole fromString(String value) {
+    public static UserRole fromString(String value) {
         if(value == null || value.isBlank()){
             return null;
         }

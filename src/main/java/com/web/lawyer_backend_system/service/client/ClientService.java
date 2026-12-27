@@ -8,13 +8,15 @@ import com.web.lawyer_backend_system.entity.User;
 import com.web.lawyer_backend_system.exception.ResourceNotFoundException;
 import com.web.lawyer_backend_system.mapper.client.ClientMapper;
 import com.web.lawyer_backend_system.repository.ClientRepository;
+import com.web.lawyer_backend_system.repository.UserRepository;
 import com.web.lawyer_backend_system.repository.specification.ClientSpecifications;
-import com.web.lawyer_backend_system.service.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigInteger;
 import java.util.List;
@@ -26,25 +28,33 @@ public class ClientService {
 
     private final ClientRepository clientRepository;
     private final ClientMapper clientMapper;
-    private final UserService userService;
+    private final UserRepository userRepository;
 
+    @Transactional
     public ClientResponseDto createClient(ClientRequestDto clientRequestDto) {
         Client client = clientMapper.toClientEntity(clientRequestDto);
+        if (StringUtils.hasText(clientRequestDto.getUserId())) {
+            User lawyer = userRepository.findByUserId(clientRequestDto.getUserId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Lawyer not found with id: " + clientRequestDto.getUserId()));
+            client.setLawyer(lawyer);
+        }
         Client savedClient = clientRepository.save(client);
         return clientMapper.toClientResponseDto(savedClient);
     }
 
+    @Transactional
     public void deleteClient(String clientId) {
         if(!clientRepository.existsById(clientId)) {
             throw new ResourceNotFoundException("client not found with id: " + clientId);
         }
-         clientRepository.deleteByClientId(clientId);
+        clientRepository.deleteByClientId(clientId);
     }
 
+    @Transactional(readOnly = true)
     public ClientResponseDto getClientById(String clientId) {
         return clientRepository.findByClientId(clientId)
                 .map(clientMapper::toClientResponseDto)
-                .orElseThrow(() -> new RuntimeException("Client not found with id: " + clientId));
+                .orElseThrow(() -> new ResourceNotFoundException("Client not found with id: " + clientId));
     }
 
 

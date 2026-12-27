@@ -6,42 +6,43 @@ import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+import org.springframework.web.util.WebUtils;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Date;
+import java.util.function.Function;
 
-@Configuration
+@Service
 public class JwtService {
 
-    // Implement JWT token generation and validation methods here
     @Value("${application.security.jwt.secret-key}")
     private String secretKey;
 
     @Value("${application.security.jwt.expiration}")
     private long expiration;
+
     @Value("${application.security.jwt.cookie-name}")
     private String cookieName;
 
-    private final Date nowDate = new Date(System.currentTimeMillis());
+    @Value("${application.security.jwt.cookie-secure:false}")
+    private boolean cookieSecure;
 
     private SecretKey getSigningKey() {
-        // Implement logic to retrieve the signing key for JWT
-        byte[] keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
+        byte[] keyBytes = secretKey.trim().getBytes(StandardCharsets.UTF_8);
         return Keys.hmacShaKeyFor(keyBytes);
-
     }
 
     public String generateToken(UserDetails userDetails) {
-        // Implement logic to generate a JWT token for the given username
+        Date now = new Date();
         return Jwts.builder()
-                .setSubject(userDetails.getUsername())
-                .setIssuedAt(nowDate)
-                .setExpiration(new Date(nowDate.getTime() + expiration))
+                .subject(userDetails.getUsername())
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + expiration))
                 .signWith(getSigningKey())
                 .compact();
     }
@@ -50,30 +51,27 @@ public class JwtService {
         String jwt = generateToken(userDetails);
         return ResponseCookie.from(cookieName, jwt)
                 .path("/api")
-                .maxAge(expiration) //Cookie expiration time
-                .httpOnly(true) //XSS
-                .secure(true) //HTTPS
-                .sameSite("Lax") //CSRF
+                .maxAge(Duration.ofMillis(expiration))
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .sameSite("Lax")
                 .build();
     }
 
     public String getJwtFromCookie(HttpServletRequest request) {
-        Cookie cookie = org.springframework.web.util.WebUtils.getCookie(request, cookieName);
-        if (cookie != null) {
-            return cookie.getValue();
-        }
-        return null;
+        Cookie cookie = WebUtils.getCookie(request, cookieName);
+        return cookie != null ? cookie.getValue() : null;
     }
 
     public Claims extractAllClaims(String token) {
         return Jwts.parser()
-                .setSigningKey(getSigningKey())
+                .verifyWith(getSigningKey())
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
-    public <T> T extractClaim(String token, java.util.function.Function<Claims, T> claimsResolver) {
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
     }
@@ -88,16 +86,15 @@ public class JwtService {
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
     }
 
-    // Method to clear the JWT cookie
     public ResponseCookie getCleanJwtCookie() {
         return ResponseCookie.from(cookieName, "")
                 .path("/api")
-                .maxAge(0)
+                .maxAge(Duration.ZERO)
                 .httpOnly(true)
-                .secure(true)
+                .secure(cookieSecure)
                 .sameSite("Lax")
                 .build();
     }

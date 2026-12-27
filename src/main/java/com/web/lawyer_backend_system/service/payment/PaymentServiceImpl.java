@@ -17,8 +17,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Service
 @RequiredArgsConstructor
@@ -56,15 +58,28 @@ public class PaymentServiceImpl implements PaymentService {
         Payment existingPayment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found with ID: " + paymentId));
 
-        BigDecimal oldAmount = existingPayment.getAmount();
-        BigDecimal newAmount = dto.getAmount();
+        Invoice oldInvoice = existingPayment.getInvoice();
+        BigDecimal oldAmount = existingPayment.getAmount() != null ? existingPayment.getAmount() : BigDecimal.ZERO;
+        BigDecimal newAmount = dto.getAmount() != null ? dto.getAmount() : oldAmount;
 
         paymentMapper.updateEntityFromDto(dto, existingPayment);
 
-        if (newAmount != null && newAmount.compareTo(oldAmount) != 0) {
-            Invoice invoice = existingPayment.getInvoice();
-            BigDecimal adjustedPaidAmount = invoice.getPaidAmount().subtract(oldAmount).add(newAmount);
-            recalculateInvoiceBalance(invoice, adjustedPaidAmount);
+        boolean invoiceChanged = StringUtils.hasText(dto.getInvoice())
+                && !dto.getInvoice().equals(oldInvoice.getInvoiceId());
+
+        if (invoiceChanged) {
+            Invoice newInvoice = invoiceRepository.findById(dto.getInvoice())
+                    .orElseThrow(() -> new ResourceNotFoundException("Invoice not found with ID: " + dto.getInvoice()));
+            updateInvoiceBalanceOnPaymentDeletion(oldInvoice, oldAmount);
+            updateInvoiceBalanceForNewPayment(newInvoice, newAmount);
+            existingPayment.setInvoice(newInvoice);
+        } else if (newAmount.compareTo(oldAmount) != 0) {
+            BigDecimal currentPaid = oldInvoice.getPaidAmount() != null ? oldInvoice.getPaidAmount() : BigDecimal.ZERO;
+            BigDecimal adjustedPaidAmount = currentPaid.subtract(oldAmount).add(newAmount);
+            if (adjustedPaidAmount.compareTo(BigDecimal.ZERO) < 0) {
+                adjustedPaidAmount = BigDecimal.ZERO;
+            }
+            recalculateInvoiceBalance(oldInvoice, adjustedPaidAmount);
         }
 
         Payment updatedPayment = paymentRepository.save(existingPayment);
@@ -125,12 +140,17 @@ public class PaymentServiceImpl implements PaymentService {
     private void updateInvoiceStatus(Invoice invoice, BigDecimal remainingAmount, BigDecimal paidAmount) {
         if (remainingAmount.compareTo(BigDecimal.ZERO) == 0) {
             invoice.setStatus(InvoiceStatus.PAID);
+            if (invoice.getPaidDate() == null) {
+                invoice.setPaidDate(LocalDate.now());
+            }
         } else if (remainingAmount.compareTo(BigDecimal.ZERO) < 0) {
             invoice.setStatus(InvoiceStatus.OVERPAID);
         } else if (paidAmount.compareTo(BigDecimal.ZERO) > 0) {
             invoice.setStatus(InvoiceStatus.PARTIALLY_PAID);
+            invoice.setPaidDate(null);
         } else {
             invoice.setStatus(InvoiceStatus.UNPAID);
+            invoice.setPaidDate(null);
         }
     }
 }

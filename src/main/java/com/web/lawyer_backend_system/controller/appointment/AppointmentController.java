@@ -91,7 +91,7 @@ public class AppointmentController {
     @GetMapping("/search")
     public ResponseEntity<ApiResponse<Page<AppointmentResponseDto>>> searchAppointments(
             @ModelAttribute AppointmentFilterDto filterDto,
-            @PageableDefault(sort = "start_date", direction = Sort.Direction.ASC) Pageable pageable,
+            @PageableDefault(sort = "startDate", direction = Sort.Direction.ASC) Pageable pageable,
             HttpServletRequest request) {
 
         return ResponseEntity.ok(

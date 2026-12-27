@@ -3,7 +3,6 @@ package com.web.lawyer_backend_system.entity;
 
 import com.web.lawyer_backend_system.enums.CaseStatus;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -40,18 +39,17 @@ public class Case_ {
     private String courtName;
 
     @Column(nullable = false, name = "case_number")
-    @NotBlank(message = "Case Number is required")
     private String caseNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id")
     private User creator;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assigned_lawyer_id")
     private User assignedLawyer;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "client_id")
     private Client client;
 

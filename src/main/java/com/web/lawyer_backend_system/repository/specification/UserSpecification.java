@@ -10,12 +10,12 @@ public class UserSpecification {
 
     public static Specification<User> build(UserFilterDto userFilterDto){
         if(userFilterDto==null) {
-            return null;
+            return (root, query, cb) -> cb.conjunction();
         }
-        return Specification.where(hasEmail(userFilterDto.getEmail())
+        return Specification.where(hasEmail(userFilterDto.getEmail()))
                 .and(hasName(userFilterDto.getFullName()))
                 .and(hasRole(userFilterDto.getRole()))
-                .and(hasIsActive(userFilterDto.getIsActive())));
+                .and(hasIsActive(userFilterDto.getIsActive()));
     }
 
     public static Specification<User> hasName(String keywords) {
@@ -48,10 +48,12 @@ public class UserSpecification {
     }
 
     public static Specification<User> hasIsActive(Boolean isActive) {
-        if(isActive == null){
-            return null;
-        }
-        return (root, query, cb) -> cb.equal(root.get("isActive"), isActive);
+        return (root, query, cb) -> {
+            if (isActive == null) {
+                return null;
+            }
+            return cb.equal(root.get("active"), isActive);
+        };
     }
 
 

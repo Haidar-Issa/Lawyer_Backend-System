@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
     private final UserService userService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<ApiResponse<UserResponseDto>> createUser(@RequestBody @Valid UserRequestDto userRequestDto,
                                                                    HttpServletRequest request) {
@@ -34,6 +35,7 @@ public class UserController {
                 request.getRequestURI()));
     }
 
+    @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.user.userId")
     @PatchMapping("/{userId}")
     public ResponseEntity<ApiResponse<?>> updateUser(@PathVariable String userId, @RequestBody @Valid UserRequestDto userRequestDto, HttpServletRequest request) {
         var user = userService.update(userId, userRequestDto);
@@ -58,6 +60,7 @@ public class UserController {
     }
 
 
+    @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.user.userId")
     @GetMapping("/{userId}")
     public ResponseEntity<ApiResponse<?>> getUserById(@PathVariable String userId, HttpServletRequest request) {
         var user = userService.findById(userId);
@@ -75,7 +78,9 @@ public class UserController {
             @RequestParam(defaultValue = "10", name = "size") int size,
             HttpServletRequest request) {
 
-        Pageable pageable = PageRequest.of(page, size, org.springframework.data.domain.Sort.by("createdAt").descending());
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        Pageable pageable = PageRequest.of(safePage, safeSize, org.springframework.data.domain.Sort.by("createdAt").descending());
         var users = userService.findAllByIsDeletedFalse(pageable);
         return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.create(
                 HttpStatus.OK,
@@ -84,6 +89,7 @@ public class UserController {
                 request.getRequestURI()));
     }
 
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SENIOR_LAWYER') or hasRole('LAWYER')")
     @GetMapping("/search")
     public ResponseEntity<ApiResponse<Page<UserResponseDto>>> searchUsers(
             @ModelAttribute UserFilterDto userFilterDto,

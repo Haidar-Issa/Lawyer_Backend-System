@@ -34,18 +34,14 @@ public class User {
 
     @Column(nullable = false, name = "full_name")
     @Size(min = 3, max = 100, message = "Full name must be between 3 and 100 characters")
-    @Pattern(regexp = "^[A-Za-z\\s]+$", message = "Full name must contain only letters and spaces")
     private String fullName;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     @NotBlank(message = "Email is mandatory")
     @Email(message = "Email should be valid")
     private String email;
 
     @Column(nullable = false)
-    @Pattern(regexp = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=])(?=\\S+$).{8,}$",
-            message = "Password must contain at least one digit, one lowercase letter, one uppercase letter, one special character, and be at least 8 characters long."
-    )
     @JsonIgnore
     private String password;
 
@@ -65,29 +61,37 @@ public class User {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    @Builder.Default
     @Column(name = "is_deleted", nullable = false)
     private boolean isDeleted = false;
 
     //    Relation with tables
+    @Builder.Default
     @OneToMany(mappedBy = "lawyer", fetch = FetchType.LAZY)
     private List<Client> clients = new ArrayList<>();
 
+    @Builder.Default
     @OneToMany(mappedBy = "creator", fetch = FetchType.LAZY)
-    private List<Case_> aCases = new ArrayList();
+    private List<Case_> aCases = new ArrayList<>();
 
 
+    @Builder.Default
     @OneToMany(mappedBy = "assignedLawyer", fetch = FetchType.LAZY)
     private List<Case_> casesForAssignedLawyer = new ArrayList<>();
 
+    @Builder.Default
     @OneToMany(mappedBy = "creator", fetch = FetchType.LAZY)
     private List<CaseNote> caseNotes = new ArrayList<>();
 
+    @Builder.Default
     @OneToMany(mappedBy = "uploader", fetch = FetchType.LAZY)
     private List<Document> documents = new ArrayList<>();
 
+    @Builder.Default
     @OneToMany(mappedBy = "assignedLawyer", fetch = FetchType.LAZY)
     private List<Task> tasks = new ArrayList<>();
 
+    @Builder.Default
     @OneToMany(mappedBy = "lawyerId", fetch = FetchType.LAZY)
     private List<Appointment> appointments = new ArrayList<>();
 

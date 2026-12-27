@@ -2,6 +2,7 @@ package com.web.lawyer_backend_system.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -44,8 +45,8 @@ public class OpposingParity {
     private String notes;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "case_id")
-    @NotBlank(message = "Case ID is required")
+    @JoinColumn(name = "case_id", nullable = false)
+    @NotNull(message = "Case ID is required")
     private Case_ caseId;
 
     @CreationTimestamp
@@ -54,7 +55,7 @@ public class OpposingParity {
 
     @UpdateTimestamp
     @Column(name = "updated_at")
-    private LocalDateTime updatedAt;;
+    private LocalDateTime updatedAt;
 
     @PrePersist
     public void prePersist() {

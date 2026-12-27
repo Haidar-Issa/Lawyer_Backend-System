@@ -14,25 +14,24 @@ public class TaskSpecifications {
 
     public static Specification<Task> build(TaskFilterDto filterDto) {
         if (filterDto == null) {
-            return null;
+            return Specification.where(fetchRelations());
         }
 
-        return Specification.where(
-                hasTaskId(filterDto.getTaskId())
-                        .and(hasCaseId(filterDto.getCaseId()))
-                        .and(hasAssignedLawyerId(filterDto.getAssignedLawyerId()))
-                        .and(hasStatus(filterDto.getStatus()))
-                        .and(hasPriority(filterDto.getPriority()))
-                        .and(hasDueDate(filterDto.getDueDateFrom(), filterDto.getDueDateTo()))
-                        .and(hasTitle(filterDto.getSearchTitle()))
-        );
+        return Specification.where(fetchRelations())
+                .and(hasTaskId(filterDto.getTaskId()))
+                .and(hasCaseId(filterDto.getCaseId()))
+                .and(hasAssignedLawyerId(filterDto.getAssignedLawyerId()))
+                .and(hasStatus(filterDto.getStatus()))
+                .and(hasPriority(filterDto.getPriority()))
+                .and(hasDueDate(filterDto.getDueDateFrom(), filterDto.getDueDateTo()))
+                .and(hasTitle(filterDto.getSearchTitle()));
     }
 
     public static Specification<Task> fetchRelations() {
         return (root, query, criteriaBuilder) -> {
             if (Long.class != query.getResultType() && long.class != query.getResultType()) {
-                root.fetch("legalCase", JoinType.LEFT);
-                root.fetch("assignedTo", JoinType.LEFT);
+                root.fetch("caseId", JoinType.LEFT);
+                root.fetch("assignedLawyer", JoinType.LEFT);
 
                 query.distinct(true);
             }
@@ -54,7 +53,7 @@ public class TaskSpecifications {
             if (caseId == null || caseId.isEmpty()) {
                 return criteriaBuilder.conjunction();
             }
-            return criteriaBuilder.equal(root.get("legalCase").get("caseId"), caseId);
+            return criteriaBuilder.equal(root.get("caseId").get("caseId"), caseId);
         };
     }
 
@@ -63,7 +62,7 @@ public class TaskSpecifications {
             if (assignedLawyerId == null || assignedLawyerId.isEmpty()) {
                 return criteriaBuilder.conjunction();
             }
-            return criteriaBuilder.equal(root.get("assignedTo").get("userId"), assignedLawyerId);
+            return criteriaBuilder.equal(root.get("assignedLawyer").get("userId"), assignedLawyerId);
         };
     }
 
@@ -101,10 +100,10 @@ public class TaskSpecifications {
 
     public static Specification<Task> hasTitle(String keyword) {
         return (root, query, criteriaBuilder) -> {
-            if (StringUtils.hasText(keyword) || keyword.isEmpty()) {
+            if (!StringUtils.hasText(keyword)) {
                 return criteriaBuilder.conjunction();
             }
-            return criteriaBuilder.like(root.get("title"), "%" + keyword + "%");
+            return criteriaBuilder.like(criteriaBuilder.lower(root.get("title")), "%" + keyword.trim().toLowerCase() + "%");
         };
     }
 }
