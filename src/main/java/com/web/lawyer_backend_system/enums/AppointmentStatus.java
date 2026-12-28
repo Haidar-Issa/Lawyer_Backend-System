@@ -13,7 +13,7 @@ public enum AppointmentStatus {
     POSTPONED;
 
     @JsonCreator
-    public AppointmentStatus fromString(String value) {
+    public static AppointmentStatus fromString(String value) {
         if(value == null) return null;
         for(AppointmentStatus status : AppointmentStatus.values()) {
             if (status.name().equalsIgnoreCase(value)) {

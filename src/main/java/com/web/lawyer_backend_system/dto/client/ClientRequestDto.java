@@ -17,6 +17,7 @@ public class ClientRequestDto {
     private BigInteger nationalNumber;
 
     @NotBlank(message = "Email is required")
+    @Email(message = "Email should be valid")
     @Size(max = 100, message = "Email must not exceed 100 characters")
     private String email;
 

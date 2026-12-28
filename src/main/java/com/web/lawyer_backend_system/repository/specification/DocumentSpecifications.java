@@ -16,7 +16,8 @@ public final class DocumentSpecifications {
         if(filter==null){
             return Specification.where(fetchRelations());
         }
-        return Specification.where(hasCaseId(filter.getCaseId()))
+        return Specification.where(fetchRelations())
+                .and(hasCaseId(filter.getCaseId()))
                 .and(hasTitle(filter.getSearchTitle()))
                 .and(hasFileName(filter.getFileName()))
                 .and(hasUploaderId(filter.getUploaderId()));

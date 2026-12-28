@@ -9,7 +9,6 @@ import com.web.lawyer_backend_system.exception.ResourceNotFoundException;
 import com.web.lawyer_backend_system.mapper.invoice.InvoiceMapper;
 import com.web.lawyer_backend_system.repository.InvoiceRepository;
 import com.web.lawyer_backend_system.repository.specification.InvoiceSpecifications;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -37,11 +36,12 @@ public class InvoiceService {
         return invoiceMapper.toInvoiceResponseDto(invoice1);
     }
 
+    @Transactional
     public InvoiceResponseDto update(String invoiceId, InvoiceRequestDto invoiceRequestDto) {
         Invoice existingInvoice = invoiceRepository.findByInvoiceId(invoiceId).orElseThrow(
-                () -> new EntityNotFoundException("invoice not found by id: " + invoiceId));
+                () -> new ResourceNotFoundException("invoice not found by id: " + invoiceId));
         invoiceMapper.updateFromDto(invoiceRequestDto, existingInvoice);
-        return invoiceMapper.toInvoiceResponseDto(existingInvoice);
+        return invoiceMapper.toInvoiceResponseDto(invoiceRepository.save(existingInvoice));
     }
 
 

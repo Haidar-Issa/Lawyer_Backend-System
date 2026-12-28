@@ -1,6 +1,7 @@
 package com.web.lawyer_backend_system.dto.user;
 
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -20,9 +21,9 @@ public class UserRequestDto {
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 6, message = "Password must be at least 6 characters long")
-    @Pattern(regexp = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{6,}$",
-            message = "Password must contain at least one uppercase letter, one lowercase letter, one digit, and one special character")
+    @Size(min = 8, message = "Password must be at least 8 characters long")
+    @Pattern(regexp = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[@#$%^&+=!*?_-])(?=\\S+$).{8,}$",
+            message = "Password must contain at least one uppercase letter, one lowercase letter, one digit, one special character, and be at least 8 characters long")
     private String password;
 
     @NotNull(message = "Phone is required")
@@ -33,5 +34,6 @@ public class UserRequestDto {
     @Digits(integer = 10, fraction = 0, message = "National number must be a valid number with up to 10 digits")
     private BigInteger nationalNumber;
 
-    private boolean isActive;
+    @JsonProperty("isActive")
+    private boolean isActive = true;
 }

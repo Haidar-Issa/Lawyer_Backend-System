@@ -14,7 +14,7 @@ public enum AppointmentType {
     REMINDER;
 
     @JsonCreator
-    public AppointmentType forValue(String value) {
+    public static AppointmentType forValue(String value) {
         if(value == null){
             return null;
         }

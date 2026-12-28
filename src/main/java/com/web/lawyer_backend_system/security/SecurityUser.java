@@ -1,7 +1,7 @@
 package com.web.lawyer_backend_system.security;
 
 import com.web.lawyer_backend_system.entity.User;
-import com.web.lawyer_backend_system.repository.UserRepository;
+import com.web.lawyer_backend_system.enums.UserRole;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -16,9 +16,15 @@ public class SecurityUser implements UserDetails {
     public SecurityUser(User user) {
         this.user = user;
     }
+
+    public User getUser() {
+        return user;
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.singleton(new SimpleGrantedAuthority("ROLE_" + user.getRole()));
+        UserRole role = user.getRole() != null ? user.getRole() : UserRole.USER;
+        return Collections.singleton(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
     @Override
@@ -30,4 +36,10 @@ public class SecurityUser implements UserDetails {
     public String getUsername() {
         return user.getEmail();
     }
+
+    @Override
+    public boolean isEnabled() {
+        return user.isActive() && !user.isDeleted();
+    }
 }
+

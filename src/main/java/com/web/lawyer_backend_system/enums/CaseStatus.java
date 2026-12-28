@@ -11,7 +11,7 @@ public enum CaseStatus {
     CANCELLED;
 
     @JsonCreator
-    public CaseStatus fromString(String value) {
+    public static CaseStatus fromString(String value) {
         if(value == null || value.isBlank()){
             return null;
         }

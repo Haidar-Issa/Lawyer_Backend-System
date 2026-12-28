@@ -24,24 +24,20 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<AuthResponseDto>> register(@RequestBody @Valid UserRequestDto request,
-                                                                 HttpServletRequest httpServletRequest) {
-        AuthResponseDto response = authService.register(request);
+                                                                 HttpServletRequest httpServletRequest,
+                                                                 HttpServletResponse httpServletResponse) {
+        AuthResponseDto response = authService.register(request, httpServletResponse);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.create(HttpStatus.CREATED, "User registered successfully", response, httpServletRequest.getRequestURI()));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody @Valid AuthRequestDto request,
-                                                            HttpServletRequest httpServletRequest,
-                                                            HttpServletResponse httpServletResponse) {
+    public ResponseEntity<ApiResponse<AuthResponseDto>> login(@RequestBody @Valid AuthRequestDto request,
+                                                              HttpServletRequest httpServletRequest,
+                                                              HttpServletResponse httpServletResponse) {
         AuthResponseDto response = authService.login(request, httpServletResponse);
         return ResponseEntity.ok(ApiResponse.create(HttpStatus.OK, "Login successful", response, httpServletRequest.getRequestURI()));
     }
 
-    @PostMapping("/logout")
-    public ResponseEntity<ApiResponse<Void>> logout(HttpServletRequest httpServletRequest,
-                                                   HttpServletResponse httpServletResponse) {
-        authService.logout(httpServletRequest, httpServletResponse);
-        return ResponseEntity.ok(ApiResponse.create(HttpStatus.OK, "Logged out successfully", null, httpServletRequest.getRequestURI()));
-    }
+    // POST /api/auth/logout is handled by Spring Security LogoutFilter configured in SecurityConfig.
 }

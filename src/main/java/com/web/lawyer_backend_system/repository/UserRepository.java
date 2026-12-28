@@ -2,7 +2,7 @@ package com.web.lawyer_backend_system.repository;
 
 import com.web.lawyer_backend_system.entity.User;
 import com.web.lawyer_backend_system.enums.UserRole;
-import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -44,7 +44,7 @@ public interface UserRepository extends JpaRepository<User, String>, JpaSpecific
     @Query("""
             SELECT DISTINCT u FROM User u
             LEFT JOIN FETCH u.clients c
-            WHERE u.role IN ("LAWYER", "ADMIN") AND LOWER(u.fullName) LIKE LOWER(CONCAT('%', :fullName, '%'))
+            WHERE u.role IN (com.web.lawyer_backend_system.enums.UserRole.LAWYER, com.web.lawyer_backend_system.enums.UserRole.SENIOR_LAWYER, com.web.lawyer_backend_system.enums.UserRole.ADMIN) AND LOWER(u.fullName) LIKE LOWER(CONCAT('%', :fullName, '%'))
             """)
     List<User> findLawyersWithClientsByName(@Param("fullName") String fullName);
 

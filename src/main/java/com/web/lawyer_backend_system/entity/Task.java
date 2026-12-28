@@ -46,7 +46,7 @@ public class Task {
     @Column(nullable = false, name = "due_date")
     private LocalDate dueDate;
 
-    @Column(nullable = false, name = "completed_at")
+    @Column(name = "completed_at")
     private LocalDate completedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -57,6 +57,7 @@ public class Task {
     @JoinColumn(name = "case_id")
     private Case_ caseId;
 
+    @Builder.Default
     @Column(name = "is_deleted", nullable = false)
     private boolean isDeleted = false;
 

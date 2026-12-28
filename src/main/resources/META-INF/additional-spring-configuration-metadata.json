@@ -1,13 +1,24 @@
 {
   "properties": [
     {
-      "name": "jwt.secret",
+      "name": "application.security.jwt.secret-key",
       "type": "java.lang.String",
-      "description": "Description for jwt.secret."
+      "description": "HMAC signing secret key for JWT tokens (minimum 32 bytes)."
     },
     {
-      "name": "jwt.expiration",
+      "name": "application.security.jwt.expiration",
+      "type": "java.lang.Long",
+      "description": "JWT and auth cookie expiration duration in milliseconds."
+    },
+    {
+      "name": "application.security.jwt.cookie-name",
       "type": "java.lang.String",
-      "description": "Description for jwt.expiration."
+      "description": "HTTP cookie name used to store the JWT token."
+    },
+    {
+      "name": "application.security.jwt.cookie-secure",
+      "type": "java.lang.Boolean",
+      "description": "Whether to set the Secure attribute on the JWT cookie."
     }
-  ] }
+  ]
+}

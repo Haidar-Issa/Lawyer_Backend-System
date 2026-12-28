@@ -4,7 +4,7 @@ import com.web.lawyer_backend_system.entity.Case_;
 import com.web.lawyer_backend_system.entity.Client;
 import com.web.lawyer_backend_system.entity.Invoice;
 import com.web.lawyer_backend_system.enums.InvoiceStatus;
-import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

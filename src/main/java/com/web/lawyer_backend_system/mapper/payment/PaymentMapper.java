@@ -10,7 +10,7 @@ import org.mapstruct.*;
         uses = {InvoiceMapper.class},
         unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface PaymentMapper {
-    @Mapping(target = "invoice.invoiceId", source = "invoice")
+    @Mapping(target = "invoice", ignore = true)
     @Mapping(target = "paymentId", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
@@ -20,7 +20,7 @@ public interface PaymentMapper {
     PaymentResponseDto toResponseDto(Payment entity);
 
     @BeanMapping(nullValuePropertyMappingStrategy = org.mapstruct.NullValuePropertyMappingStrategy.IGNORE)
-    @Mapping(target = "invoice.invoiceId", source = "invoice")
+    @Mapping(target = "invoice", ignore = true)
     @Mapping(target = "paymentId", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
