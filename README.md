@@ -1,5 +1,7 @@
 # Lawyer Backend System
 
+[![CI/CD Pipeline](https://github.com/Haidar-Issa/Lawyer_Backend-System/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Haidar-Issa/Lawyer_Backend-System/actions/workflows/ci-cd.yml)
+
 Backend system built with Spring Boot for managing legal office operations, including clients, cases, appointments, tasks, court sessions, documents, and billing.
 
 ---
@@ -194,3 +196,13 @@ For convenience, `src/main/resources/application-local.properties` is ignored by
 ## License
 
 Internal or educational use unless an explicit separate license is granted by the repository owner.
+
+---
+
+## CI/CD (GitHub Actions)
+
+The repository includes an automated pipeline in `.github/workflows/ci-cd.yml` plus weekly dependency updates in `.github/dependabot.yml`:
+
+1. **`build-and-test`**: Compiles with Temurin JDK 21, runs `./mvnw -B clean verify` against in-memory H2, and uploads the JAR artifact (plus Surefire reports on failure).
+2. **`mysql-integration-test`**: Spins up a `mysql:8.0` service container and runs `./mvnw -B test` to verify full MySQL compatibility.
+3. **`docker`**: Builds the multi-stage non-root Docker image (excluding local secrets via `.dockerignore`) and pushes it to **GitHub Container Registry (`ghcr.io/haidar-issa/lawyer_backend-system`)** on pushes to `main` or `v*.*.*` tags.
