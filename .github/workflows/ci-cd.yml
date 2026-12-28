@@ -45,14 +45,14 @@ jobs:
 
       - name: Upload test reports on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: surefire-reports-h2
           path: target/surefire-reports/
           if-no-files-found: ignore
 
       - name: Upload packaged JAR artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lawyer-backend-jar
           path: target/*.jar
@@ -103,7 +103,7 @@ jobs:
 
       - name: Upload test reports on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: surefire-reports-mysql
           path: target/surefire-reports/
