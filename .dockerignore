@@ -1,0 +1,13 @@
+.git
+.github
+.gitignore
+.idea
+.vscode
+target
+*.log
+*.md
+compose.yaml
+Dockerfile
+.dockerignore
+src/main/resources/application-local.properties
+src/test
