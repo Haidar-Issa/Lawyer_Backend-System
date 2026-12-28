@@ -35,3 +35,6 @@ build/
 ### Logs ###
 *.log
 
+### Local overrides (never commit local credentials) ###
+src/main/resources/application-local.properties
+

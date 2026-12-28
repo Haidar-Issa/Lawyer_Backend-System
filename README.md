@@ -165,6 +165,32 @@ SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.h2.Driver \
 
 ---
 
+## Run with Local MySQL (Optional Secondary Profile)
+
+PostgreSQL remains the default configuration (`application.properties` and `compose.yaml` are unchanged). To run against a local MySQL 8+ server using the `mysql` profile:
+
+1. Create the database in **MySQL Workbench** (or let JDBC auto-create it via `createDatabaseIfNotExist=true`):
+
+```sql
+CREATE DATABASE IF NOT EXISTS lawyer_db
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+```
+
+2. Run with environment variables (never commit real passwords):
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "mysql"
+$env:SPRING_DATASOURCE_USERNAME = "root"
+$env:SPRING_DATASOURCE_PASSWORD = "<your-local-mysql-password>"
+.\mvnw.cmd spring-boot:run
+```
+
+Or configure the same values inside **IntelliJ IDEA → Edit Configurations** (`Active profiles: mysql`, and `Environment variables: SPRING_DATASOURCE_USERNAME=...;SPRING_DATASOURCE_PASSWORD=...`).
+For convenience, `src/main/resources/application-local.properties` is ignored by `.gitignore` so you can store local-only credentials safely without committing them.
+
+---
+
 ## License
 
 Internal or educational use unless an explicit separate license is granted by the repository owner.
